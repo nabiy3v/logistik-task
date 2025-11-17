@@ -33,6 +33,14 @@ interface Location {
   lat: number;
 }
 
+interface CarModel {
+  id: string;
+  name: string;
+  type: string;
+  created: string;
+  updated: string;
+}
+
 const Cars: React.FC = () => {
   const navigate = useNavigate();
   const [cars, setCars] = useState<Car[]>([]);
@@ -43,6 +51,8 @@ const Cars: React.FC = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingCar, setEditingCar] = useState<Car | null>(null);
+  const [carModels, setCarModels] = useState<CarModel[]>([]);
+const [_carModelsLoading, setCarModelsLoading] = useState(true);
 
   const [newCar, setNewCar] = useState({
     name: "",
@@ -123,12 +133,15 @@ const Cars: React.FC = () => {
   useEffect(() => {
     fetchCars();
     fetchCities();
+    fetchCarModels();
     return () => {
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
       }
     };
   }, []);
+
+
 
   const getCityIdByName = (cityName: string): string | null => {
     const city = cities.find(c => c.name.toLowerCase() === cityName.toLowerCase());
@@ -299,6 +312,20 @@ const Cars: React.FC = () => {
     setIsEditModalOpen(true);
   };
 
+  const fetchCarModels = async () => {
+    try {
+      setCarModelsLoading(true);
+      const records = await pb.collection("car_models").getFullList<CarModel>({
+        sort: "name",
+      });
+      setCarModels(records);
+    } catch (err) {
+      console.error("Failed to fetch car models:", err);
+    } finally {
+      setCarModelsLoading(false);
+    }
+  };
+
   const handleLoads = () => {
     navigate('/loads');
   }
@@ -455,15 +482,20 @@ const Cars: React.FC = () => {
                 }
                 className="w-full border px-2 py-1 rounded"
               />
-              <input
-                type="text"
-                placeholder="Model"
-                value={newCar.model}
-                onChange={(e) =>
-                  setNewCar({ ...newCar, model: e.target.value })
-                }
-                className="w-full border px-2 py-1 rounded"
-              />
+              <select
+  value={newCar.model}
+  onChange={(e) =>
+    setNewCar({ ...newCar, model: e.target.value })
+  }
+  className="w-full border px-2 py-1 rounded"
+>
+  <option value="">Select Model</option>
+  {carModels.map(model => (
+    <option key={model.id} value={model.id}>
+      {model.name} ({model.type})
+    </option>
+  ))}
+</select>
               
               <div className="relative">
                 <input
@@ -585,15 +617,20 @@ const Cars: React.FC = () => {
                 }
                 className="w-full border px-2 py-1 rounded"
               />
-              <input
-                type="text"
-                placeholder="Model"
-                value={editingCar.model}
-                onChange={(e) =>
-                  setEditingCar({ ...editingCar, model: e.target.value })
-                }
-                className="w-full border px-2 py-1 rounded"
-              />
+              <select
+  value={editingCar.model}
+  onChange={(e) =>
+    setEditingCar({ ...editingCar, model: e.target.value })
+  }
+  className="w-full border px-2 py-1 rounded"
+>
+  <option value="">Select Model</option>
+  {carModels.map(model => (
+    <option key={model.id} value={model.id}>
+      {model.name} ({model.type})
+    </option>
+  ))}
+</select>
               
               <div className="relative">
                 <input

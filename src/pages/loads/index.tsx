@@ -69,20 +69,34 @@ const Loads: React.FC = () => {
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const handleLogout = () => {
-    
-      try {
-        pb.authStore.clear();
-        navigate("/login");
-      } catch (error) {
-        console.error("Logout error:", error);
-        alert("Failed to log out");
-      }
+    try {
+      pb.authStore.clear();
+      navigate("/login");
+    } catch (error) {
+      console.error("Logout error:", error);
+      alert("Failed to log out");
     }
-  
+  }
+
+  const formatTelegramUrl = (input: string): string => {
+    if (!input.trim()) return "";
+    
+    // Agar to'liq URL kiritilgan bo'lsa
+    if (input.startsWith('http://') || input.startsWith('https://')) {
+      return input;
+    }
+    
+    // Agar username kiritilgan bo'lsa ( @ belgisiz )
+    if (input.startsWith('@')) {
+      return `https://t.me/${input.slice(1)}`;
+    }
+    
+    // Agar faqat username kiritilgan bo'lsa
+    return `https://t.me/${input}`;
+  };
 
   const fetchLoads = async () => {
     if (abortControllerRef.current) {
-
       abortControllerRef.current.abort();
     }
     abortControllerRef.current = new AbortController();
@@ -94,7 +108,6 @@ const Loads: React.FC = () => {
         expand: "fromLoc,toLoc,user,paymentMethod",
         signal: abortControllerRef.current.signal,
       });
-
 
       if (!abortControllerRef.current.signal.aborted) {
         setLoads(records);
@@ -205,15 +218,14 @@ const Loads: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this load?")) {
+
       try {
         await pb.collection("loads").delete(id);
         setLoads(loads.filter((load) => load.id !== id));
       } catch (error) {
-        console.error("Failed to delete load:", error);
         alert("Failed to delete load");
       }
-    }
+
   };
 
   const handleAddLoad = async () => {
@@ -260,7 +272,10 @@ const Loads: React.FC = () => {
       };
 
       if (newLoad.volume && newLoad.volume.trim() !== "") loadData.volume = newLoad.volume;
-      if (newLoad.telegram && newLoad.telegram.trim() !== "") loadData.telegram = newLoad.telegram;
+      
+      if (newLoad.telegram && newLoad.telegram.trim() !== "") {
+        loadData.telegram = formatTelegramUrl(newLoad.telegram);
+      }
       
       if (newLoad.paymentMethod && newLoad.paymentMethod.trim() !== "") {
         loadData.paymentMethod = newLoad.paymentMethod;
@@ -299,19 +314,14 @@ const Loads: React.FC = () => {
       });
       setCitySuggestions({ from: [], to: [] });
       fetchLoads();
-      alert("Load successfully added!");
-    } catch (err: any) {
-      console.error("Failed to add load:", err);
-      console.error("Error details:", err.response);
-      console.error("Error data:", err.data);
-      
+      alert("Load added");
+    } catch (err: any) {      
       if (err.data && err.data.data) {
         const fieldErrors = err.data.data;
-        let errorMessage = "Failed to add load:\n";
+        let errorMessage = "Failed to add load:";
         Object.keys(fieldErrors).forEach(field => {
-          errorMessage += `${field}: ${fieldErrors[field].message}\n`;
+          errorMessage += `${field}: ${fieldErrors[field].message}`;
         });
-        alert(errorMessage);
       } else {
         alert(`Failed to add load: ${err.message}`);
       }
@@ -363,7 +373,10 @@ const Loads: React.FC = () => {
       };
 
       if (editingLoad.volume && editingLoad.volume.trim() !== "") loadData.volume = editingLoad.volume;
-      if (editingLoad.telegram && editingLoad.telegram.trim() !== "") loadData.telegram = editingLoad.telegram;
+      
+      if (editingLoad.telegram && editingLoad.telegram.trim() !== "") {
+        loadData.telegram = formatTelegramUrl(editingLoad.telegram);
+      }
       
       if (editingLoad.paymentMethod && editingLoad.paymentMethod.trim() !== "") {
         loadData.paymentMethod = editingLoad.paymentMethod;
@@ -381,8 +394,6 @@ const Loads: React.FC = () => {
       
       if (editingLoad.price && editingLoad.price.trim() !== "") loadData.price = editingLoad.price;
 
-      console.log("Updating data:", loadData);
-
       await pb.collection("loads").update(editingLoad.id, loadData);
       setIsEditModalOpen(false);
 
@@ -391,7 +402,7 @@ const Loads: React.FC = () => {
 
       fetchLoads();
     } catch (err: any) {  
-        alert(`Failed to update load: ${err.message}`);
+        alert(`xatolik : ${err.message}`);
     }
   };
 
@@ -400,7 +411,7 @@ const Loads: React.FC = () => {
       ...load,
       fromLoc: load.expand?.fromLoc?.name || getCityNameById(load.fromLoc) || load.fromLoc,
       toLoc: load.expand?.toLoc?.name || getCityNameById(load.toLoc) || load.toLoc,
-      paymentMethod: load.paymentMethod, // ID ni saqlaymiz
+      paymentMethod: load.paymentMethod,
       phoneNumber: typeof load.phoneNumber === 'object' 
         ? JSON.stringify(load.phoneNumber) 
         : load.phoneNumber || "",
@@ -418,7 +429,7 @@ const Loads: React.FC = () => {
       <div className="flex justify-between items-center mb-4">
         <h1 className="text-2xl font-bold">Loads</h1>
         <div className="flex gap-5">
-        <button
+          <button
             className="bg-black text-white px-4 py-2 rounded"
             onClick={handleCars}
           >
@@ -620,7 +631,7 @@ const Loads: React.FC = () => {
 
               <input
                 type="text"
-                placeholder="Telegram URL"
+                placeholder="Telegram URL or username (@username)"
                 value={newLoad.telegram}
                 onChange={(e) =>
                   setNewLoad({ ...newLoad, telegram: e.target.value })
@@ -800,7 +811,7 @@ const Loads: React.FC = () => {
 
               <input
                 type="text"
-                placeholder="Telegram URL"
+                placeholder="Telegram URL or username (@username)"
                 value={editingLoad.telegram}
                 onChange={(e) =>
                   setEditingLoad({ ...editingLoad, telegram: e.target.value })

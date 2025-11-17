@@ -27,8 +27,7 @@ const Register: React.FC = () => {
       alert("register dan otdingiz");
       navigate("/cars");
     } catch (error: any) {
-      console.error("Register failed: ", error.message);
-      alert("Register failed: " + error.message);
+      alert('Password 8 ta harfdan kop bolishi kerak');
     }
   };
 
